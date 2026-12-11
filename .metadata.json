@@ -483,6 +483,22 @@
         "scripts/write-deterministic-zip.mjs": "sha256:1cbfec5b5dce2f94515d1a4805d78121b8fa0d3ca5dfa1603759c40dec637618"
       }
     },
+    "_dochaocn-geo-site-package-skill": {
+      "source": "https://github.com/dochaocn/geo-site-package-skill.git",
+      "tracked": true,
+      "branch": "main",
+      "file_hashes": {
+        ".gitignore": "sha256:cf237c7aff44efbe6e502e645c3e06da03a69d7bdeb43392108ef3348143417e",
+        "README.md": "sha256:a411d515be1b94758204f64d6ddbca659614411084c9f5d0524fdc2c81e8ab15",
+        "SKILL.md": "sha256:ed498294b1d57144d7cc2f81693e5b598a2b1d2441604b62076498721de51143",
+        "check_site_package.py": "sha256:2b087a8dfcf4daa56bd8f9cbd55b488f18e3a4d0fb5882731827ada226574daf",
+        "example-input/articles.json": "sha256:c7f1d43ad148ee536d1ccde5e1068392abec218c7e093938fede3f3a5877c47f",
+        "example-input/site.json": "sha256:2363e4e26aaa219243046240c33ad84bd288dce0bed0df501f24dd6f648474c2",
+        "example-source/build.py": "sha256:fb5c1636681b7aee58203d3aae72b8699d930dc403ebecdc82f3c15d6af93f7b",
+        "example-source/content/stock/stock-demo.json": "sha256:ede57cd01b1e9a1783468825746ce33f7e12cdf682e706e3c3271cd5739d798d",
+        "example-source/geo-site.json": "sha256:56416f2aa161936ee1a3ff6a878fc35ede5ae41d01c9d47f2f012c784e65ea66"
+      }
+    },
     "_hallmark": {
       "source": "https://github.com/Nutlope/hallmark.git",
       "type": "github",
