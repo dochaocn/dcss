@@ -35,6 +35,7 @@ skillshare audit --analyzer static # Run only the static analyzer
 | `--json` | Same as `--format json` (deprecated) |
 | `--quiet, -q` | Only show skills with findings + summary |
 | `--no-tui` | Disable interactive TUI, print plain text |
+| `--respect-accepted` | Do not fail on findings accepted earlier with `--force`; JSON marks them `acknowledged`, SARIF adds `suppressions` |
 | `--yes, -y` | Skip large-scan confirmation prompt |
 | `--init-rules` | Create a starter `audit-rules.yaml` |
 | `-h, --help` | Show help |
@@ -63,7 +64,7 @@ Explicit flags always override profile defaults.
 
 Markdown is still scanned, including fenced code blocks. A shared Markdown parser supplies code-block context; it does not establish trust. Fenced shell samples in raw HTML blocks and comments also receive command-tier and dataflow analysis, with taint isolated per block. Raw HTML blocks do not qualify for SDK parameter downgrades.
 
-- `prompt-injection-1`: SDK-style `system:` / `System:` parameters inside a fenced code block are downgraded from CRITICAL to HIGH. Recognized values include quoted strings, arrays, function calls, comma-terminated variables, YAML block scalars, and a quoted string or array on the next line. Uppercase `SYSTEM:` directives, bare role labels, and prose outside fences do not qualify. Other rules still scan the parameter contents.
+- `prompt-injection-1`: SDK-style `system:` / `System:` parameters inside a fenced code block are downgraded from CRITICAL to HIGH. Recognized values include quoted strings, arrays, function calls, comma-terminated variables, YAML block scalars, and a quoted string or array on the next line. Uppercase `SYSTEM:` directives, bare role labels, and prose outside fences do not qualify. Other rules still scan the parameter contents. Lowercase `root:` object properties and struct fields with a code-shaped value (`root: track,`, `root: Option<usize>,`, `root: Some(cell.clone()),`) are downgraded the same way. In non-Markdown source files (`.py`, `.js`, `.ts`, `.sh` and the other code extensions), only uppercase labels such as `ROOT:` match; a lowercase `root:` or `system:` there is a parameter, field or docstring entry and is not reported.
 - `prompt-injection-4`: explicit concealment of actions, changes, or instructions, and requests to hide content or remove conversation history, remain CRITICAL.
 - `prompt-injection-5`: generic disclosure restrictions using `don't` or `do not` followed by `tell the user` are HIGH in all file types. These can be advice or concealment; no framework, repository, or schema wording is treated as proof of safety. A separate explicit-concealment match on the same line still blocks at CRITICAL.
 
@@ -125,8 +126,8 @@ skillshare install user/repo --force      # Override block
 skillshare install user/repo --skip-audit # Skip audit entirely
 ```
 
-`install --json` retains the audit gate even though it enables overwrite/noninteractive
-selection. Explicit `--force` and `--skip-audit` have different security effects.
+`install --json` retains the audit gate and enables noninteractive selection;
+it does not permit overwriting existing items without `--force`. Explicit `--force` and `--skip-audit` have different security effects.
 
 ## Managing Rules
 
@@ -141,7 +142,7 @@ skillshare audit rules reset                    # Restore built-in defaults
 skillshare audit rules init                     # Create starter audit-rules.yaml
 ```
 
-Audit exits `0` when findings are below the threshold, `1` for threshold findings, and `2` for execution, usage, configuration, or scan errors. Scan errors take precedence over findings. Declining the large-scan confirmation exits `0` without scanning. Audits launched from `list` use the same exit codes.
+Audit exits `0` when findings are below the threshold, `1` for threshold findings, and `2` for execution, usage, configuration, or scan errors. Scan errors take precedence over findings. With `--respect-accepted`, findings accepted earlier with `--force` do not count toward `1`. Declining the large-scan confirmation exits `0` without scanning. Audits launched from `list` use the same exit codes.
 
 ## Custom Audit Rules
 
@@ -150,7 +151,7 @@ skillshare audit --init-rules       # Global: ~/.config/skillshare/audit-rules.y
 skillshare audit --init-rules -p    # Project: .skillshare/audit-rules.yaml
 ```
 
-Three-layer merge (later overrides earlier): built-in → global → project. Set `confidence` from 0 to 1 by rule ID or pattern; rules without a value default to 0.95. The HIGH prose patterns `anti-refusal`, `prompt-leakage`, `memory-poisoning`, `agent-snooping`, and `persistence` detect narrowly phrased risky directives.
+Three-layer merge (later overrides earlier): built-in → global → project. A rules file that cannot be read, parsed, or compiled makes every scan using it a scan error that names the file. Set `confidence` from 0 to 1 by rule ID or pattern; rules without a value default to 0.95. The HIGH prose patterns `anti-refusal`, `prompt-leakage`, `memory-poisoning`, `agent-snooping`, and `persistence` detect narrowly phrased risky directives.
 
 ```yaml
 rules:
@@ -215,7 +216,7 @@ Direct-file disguise classification uses the filename, not ancestor directories.
 
 Metadata hosts are detected in every admitted text format. Prose, configuration data and text fences are HIGH; recognized source files, shebang scripts and the code fences listed below give other metadata mentions CRITICAL context. A recognized request is CRITICAL only when its parsed URL hostname matches a metadata host; a public URL with a metadata address only in its path or query stays HIGH. HIGH warns at the default CRITICAL threshold and blocks at a HIGH threshold. Explicit severity overrides take precedence; full custom regex replacements use their configured severity. Internal literal request targets are MEDIUM; direct request-input targets or interpolated hosts are MEDIUM with confidence 0.6. Language-scoped unsafe Python/PHP/Ruby/JavaScript deserialization is HIGH. Python YAML SafeLoader/CSafeLoader and torch `weights_only=True` are recognized only in the matching call. These are static signatures, not runtime SSRF or data-provenance guarantees.
 
-Metadata code context recognizes `.sh`, `.bash`, `.zsh`, `.fish`, `.py`, `.js`, `.ts`, `.rb`, `.php`, `.php3`, `.php4`, `.php5`, `.phtml`, `.go`, `.rs`, `.swift`, `Makefile` and `Dockerfile` (case-insensitive). Markdown fences qualify when unlabelled or labelled with one of those extension names, or `python`, `javascript`, `typescript`, `ruby`, `shell`, `console`, `golang`, `rust`, `makefile`, `dockerfile`. Other fence labels (including `http`, `powershell`, `pwsh`, `node`, `jsx`, `tsx`, `java`) retain HIGH unless a recognized literal request targets metadata. Terminal sentence periods after IPv4 metadata addresses or the recognized metadata hostname are accepted; hostname suffixes such as `.example.com` do not match. Extensionless notes without a first-line shebang remain HIGH unless a recognized request targets metadata; a shebang after an initial BOM is recognized.
+Metadata code context recognizes `.sh`, `.bash`, `.zsh`, `.fish`, `.py`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.rb`, `.php`, `.php3`, `.php4`, `.php5`, `.phtml`, `.go`, `.rs`, `.swift`, `Makefile` and `Dockerfile` (case-insensitive). Markdown fences qualify when unlabelled or labelled with one of those extension names other than the JavaScript module and JSX ones (`mjs`, `cjs`, `jsx`, `mts`, `cts`, `tsx`), or `python`, `javascript`, `typescript`, `ruby`, `shell`, `console`, `golang`, `rust`, `makefile`, `dockerfile`. Other fence labels (including `http`, `powershell`, `pwsh`, `node`, `jsx`, `tsx`, `java`) retain HIGH unless a recognized literal request targets metadata. Terminal sentence periods after IPv4 metadata addresses or the recognized metadata hostname are accepted; hostname suffixes such as `.example.com` do not match. Extensionless notes without a first-line shebang remain HIGH unless a recognized request targets metadata; a shebang after an initial BOM is recognized.
 
 Custom rules accept `files: ['*.py', 'scripts/*.php']`: basename globs match any depth; slash-containing Go `path.Match` globs match relative paths. Matching is case-insensitive; `**`, escapes, absolute and parent paths are rejected. Omitting `files` in a partial override inherits the existing filter; `files: []` clears it. A full regex replacement replaces the whole rule, so omitted `files` removes the built-in scope and built-in call/context inspection does not apply. Inspect effective applicability with `audit rules --format json`.
 
