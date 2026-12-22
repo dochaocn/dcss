@@ -519,6 +519,11 @@
       "tracked": true,
       "branch": "main"
     },
+    "_wy51ai-edulab": {
+      "source": "https://github.com/wy51ai/edulab.git",
+      "tracked": true,
+      "branch": "master"
+    },
     "apifox-branch": {
       "source": "~/.agents/skills//apifox-branch",
       "type": "local",
